@@ -17,6 +17,129 @@ No changes planned yet for the next release.
 `Released <https://pypi.org/project/rpaframework/#history>`_
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
+20 Nov 2026
+-----------
+
+- ``rpaframework`` **34.1.0**: ``RPA.Robocorp.WorkItems`` reuses its HTTP connections to the
+  Control Room APIs through a shared session, instead of opening a new connection (TCP and
+  TLS handshake) for every request. This cuts the cost of each work item call, especially
+  when Control Room is in a distant region. Connections left idle for more than 30 seconds
+  are reopened, so a connection dropped by a firewall in the meantime is not used; the limit
+  can be changed with the ``RC_API_CONNECTION_MAX_IDLE`` environment variable (seconds).
+- ``rpaframework``: ``RPA.Robocorp.Storage`` requires ``robocorp-storage`` ≥1.2.0, which
+  reuses its Control Room connections in the same way and honours the same
+  ``RC_API_CONNECTION_MAX_IDLE`` setting.
+- ``rpaframework``: Security updates in the lock files for two transitive dependencies:
+
+  - ``dnspython`` 2.9.2 — HIGH, excessive memory and CPU use (CVE-2026-128089). Comes in
+    through ``exchangelib``, used by ``RPA.Email.Exchange``.
+  - ``soupsieve`` 4.1.3 — HIGH, polynomial-time denial of service in the descendant
+    combinator (CVE-2026-126190) and exponential backtracking in selector compilation
+    (CVE-2026-126191); MEDIUM, uncontrolled recursion in the CSS parser (CVE-2026-126193).
+    Comes in through ``beautifulsoup4``. The fixed ``soupsieve`` releases require Python
+    3.11.5 or newer, so on Python 3.11.0 to 3.11.4 the installer still picks the affected
+    2.10; upgrade to a newer Python 3.11 patch release to get the fix.
+
+  Neither package has a version floor in ``rpaframework``, so new installs already get
+  the fixed releases; in an existing environment run
+  ``pip install --upgrade dnspython soupsieve``.
+- ``rpaframework-windows`` **12.0.1**: the ``Click``, ``Double Click``, ``Right Click`` and
+  ``Middle Click`` keyword docs now explain the ``offset:x,y`` locator strategy (pixels from the element center,
+  may point outside the element, kept by elements from ``Get Element``) with Robot Framework and
+  Python examples, and ``Middle Click`` no longer calls itself a right click. The offset behaviour
+  was verified on Windows 11 with the probes in ``packages/windows/tests/manual/`` (:issue:`1379`).
+
+2 Nov 2026
+----------
+
+- ``rpaframework`` **34.0.1**: ``RPA.Twitter`` could not be imported on Python 3.13 and newer
+  when the package was installed with ``uv`` (``ModuleNotFoundError: No module named 'imghdr'``).
+  ``uv`` resolved ``tweepy`` 4.5.0, which imports the ``imghdr`` module removed in Python 3.13.
+  The ``tweepy`` floor is now ``>=4.14.0`` (fixes :issue:`1375`).
+- ``rpaframework``: the source distribution (``.tar.gz``) on PyPI is complete again. Since
+  33.0.0 it contained only the metadata files, so a source install produced a package without
+  any ``RPA`` modules; the wheel was not affected.
+- ``rpaframework-sema4ai`` **2.1.0**, **final release, package deprecated**: the library is
+  no longer maintained and is removed from this repository after this release. Importing
+  ``RPA.Sema4AI`` now emits a ``DeprecationWarning`` and the constructor logs a warning; the
+  PyPI classifier is ``Development Status :: 7 - Inactive``. Pin ``rpaframework-sema4ai==2.1.0``
+  if you still depend on it.
+
+1 Nov 2026
+----------
+
+- **Breaking:** All packages now require **Python 3.11 or newer**. Python 3.10 reached
+  end of life in October 2026, and the security fixes below for ``pillow`` and ``dnspython``
+  are only available in releases that require Python 3.11. Every package released in this
+  batch gets a major version bump for that reason.
+- ``RPA.Robocorp.Process``: ``List Process Work Items`` now retrieves all result
+  pages, so items beyond the first page are returned and included when filtering
+  by state (fixes :issue:`1095`).
+- New package ``rpaframework-decision`` with library **RPA.Decision**: typed,
+  calibrated decisions from *decision models* (System One models) such as TypeSafe's
+  Jev and the open-weight Laya. Keywords ``Decide``, ``Decide Or Escalate``, ``Check``,
+  ``Score``, ``Rank Options``, ``Ask Questions``, ``Classify Items`` and
+  ``Require Confidence``, with a confidence threshold for human hand-off and an
+  audit log of every decision (``Get`` / ``Save`` / ``Clear Decision Audit Log``).
+  Backends: ``jev`` (hosted), ``laya`` (local, via the ``laya`` extra), ``replay``
+  (recorded log, for dry runs) and any Python callable.
+- **Security:** Bump ``pillow`` ≥13.0.0 (42 advisories, 5 of them CRITICAL: heap buffer
+  overflows in JPEG, FlashPix and TIFF decoding, stale native storage reuse in multi-frame
+  loaders, and argument injection in the Ghostscript call; the rest are HIGH/MEDIUM memory
+  safety and denial-of-service issues in image parsers) in ``rpaframework-core``,
+  ``rpaframework-recognition`` and ``rpaframework``, and in the lock files of all packages.
+- **Security:** Bump ``certifi`` ≥2026.10.18 (CRITICAL — bundled emSign root CAs whose
+  intermediate CA keys were compromised) in the lock files of all packages.
+- **Security:** Bump ``pypdf`` ≥6.21.4 (HIGH — infinite loops and unbounded memory use on
+  crafted PDFs: xref table EOF, trailer search, page tree, page labels, encrypted files,
+  strict-mode exceptions, dictionary cloning, cross-reference streams, CVE-2026-115572,
+  CVE-2026-115580, CVE-2026-115585, CVE-2026-119203 to CVE-2026-119209; MEDIUM/LOW —
+  CVE-2026-113786 and CVE-2026-113789 to CVE-2026-113795) in ``rpaframework-pdf`` and the
+  ``rpaframework`` lock file.
+- **Security:** Bump ``fpdf2`` ≥2.8.8 (MEDIUM — implicit loading of external URLs and local
+  image paths from attacker-controlled content, CVE-2026-114609; exponential SVG ``<use>``
+  expansion in ``FPDF.image()``, CVE-2026-114610) in ``rpaframework-pdf``.
+- **Security:** Bump ``pyasn1`` ≥0.6.5 (HIGH — quadratic-time denial of service in BER/CER/DER
+  decoding, CVE-2026-119194 to CVE-2026-119197) in the ``rpaframework-google`` lock file.
+- **Security:** Bump ``dnspython`` ≥2.9.0 (HIGH — excessive CPU use in
+  ``dns.name.from_wire_parser()``, CVE-2026-114605) in the ``rpaframework`` lock file.
+- **Security:** Bump ``msgpack`` ≥1.2.3 (HIGH — unbounded memory leak in the C extension on
+  ``strict_map_key`` validation failure, CVE-2026-114613) in the ``rpaframework-assistant``
+  lock file.
+- **Security:** Bump ``setuptools`` ≥84.1.0 (LOW — Windows path escape via
+  ``namespace_packages.txt`` during legacy wheel installation) in ``rpaframework-sema4ai``.
+- **Security:** Bump ``Werkzeug`` ≥3.1.9 (MEDIUM — ``safe_join()`` allows Windows special
+  device names, CVE-2026-102598) and ``pylint`` ≥4.0.9 (MEDIUM — arbitrary code execution via
+  pickle deserialisation of the stats cache in ``PYLINT_HOME``, CVE-2026-114608) in the
+  development dependencies of all packages. ``rpaframework`` stays on ``oauthlib`` 3.x
+  (``tweepy`` requires ``oauthlib<4``); the two new advisories CVE-2026-49272 and
+  CVE-2026-118669 are in the device-flow and token-grant server endpoints, which the
+  libraries do not use.
+- ``RPA.Windows``: Add keyword ``Control Parent Window``, the counterpart of
+  ``Control Child Window``. It walks up the element tree from an element found by a
+  locator and makes the reached ancestor the active window, either a given number of
+  ``levels`` up or the first ancestor of a given ``control_type`` such as
+  ``WindowControl`` or ``PaneControl`` (fixes :issue:`1362`).
+- ``rpaframework-pdf``, ``rpaframework-windows``, ``rpaframework-recognition``,
+  ``rpaframework-assistant``, ``rpaframework-aws``, ``rpaframework-google``,
+  ``rpaframework-hubspot`` and ``rpaframework``: Require ``rpaframework-core`` ≥14.0.0, so
+  that upgrading any of them also brings in the patched ``pillow``. ``rpaframework`` also
+  requires ``rpaframework-pdf`` ≥12.0.0 and ``rpaframework-windows`` ≥12.0.0.
+
+
+- ``rpaframework-core`` **14.0.0**
+- ``rpaframework-pdf`` **12.0.0**
+- ``rpaframework-recognition`` **9.0.0**
+- ``rpaframework-windows`` **12.0.0**
+- ``rpaframework-decision`` **1.0.0**
+- ``rpaframework-assistant`` **7.0.0**
+- ``rpaframework-aws`` **9.0.0**
+- ``rpaframework-google`` **13.0.0**
+- ``rpaframework-hubspot`` **5.0.0**
+- ``rpaframework-openai`` **6.0.0**
+- ``rpaframework-sema4ai`` **2.0.0**
+- ``rpaframework`` **34.0.0**
+
 4 Oct 2026
 ----------
 

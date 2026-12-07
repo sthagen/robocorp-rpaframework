@@ -22,7 +22,7 @@ packages/
 ├── google/     # Google APIs integration
 ├── hubspot/    # HubSpot CRM integration
 ├── openai/     # OpenAI API integration
-├── sema4ai/    # Sema4 AI platform integration
+├── decision/   # Decision-model (Jev, Laya) integration
 └── devutils/   # Shared development utilities
 ```
 
@@ -119,7 +119,7 @@ invoke install --reset        # Reset to clean state
 
 GitHub Actions workflows in `.github/workflows/` - one per package. Tests run on:
 - Windows, Ubuntu, macOS
-- Python 3.9, 3.10, 3.11
+- Python 3.11, 3.12
 - Environment variable `INVOKE_IS_CI_CD=1` indicates CI context
 
 ## Development Workflow
